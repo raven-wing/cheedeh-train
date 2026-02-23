@@ -4,6 +4,7 @@ import json
 import os
 import subprocess
 import sys
+import warnings
 from collections import Counter
 from pathlib import Path
 
@@ -67,10 +68,15 @@ def load_active_config() -> dict:
             with open(BEST_CFG_PATH) as f:
                 saved = json.load(f)
             if "model_type" in saved:
+                if not isinstance(saved["model_type"], str):
+                    raise TypeError(f"model_type must be a string, got {type(saved['model_type']).__name__}")
                 saved["model_type"] = saved["model_type"].lower()
             cfg.update(saved)
-        except Exception:
-            pass
+        except Exception as exc:
+            warnings.warn(
+                f"Could not load {BEST_CFG_PATH.name}: {exc}. Using default config.",
+                stacklevel=2,
+            )
     return cfg
 
 
@@ -105,7 +111,7 @@ def dir_picker_widget(label: str, state_key: str, default: str = "") -> str:
             st.caption("*(not selected)*")
     with col_btn:
         st.write("")
-        if st.button("Choose…", key=f"__pick_{state_key}", use_container_width=True):
+        if st.button("Choose…", key=f"__pick_{state_key}", width='stretch'):
             import tkinter as tk
             from tkinter import filedialog
             root = tk.Tk()
@@ -260,7 +266,7 @@ def render_gesture_inline(path_str: str, true_label: str, pred_label: str | None
             st.plotly_chart(
                 make_3d_figure(channels["x"], channels["y"], channels["z"],
                                trajectory=trajectory),
-                use_container_width=True,
+                width='stretch',
             )
         else:
             st.info("Accelerometer (x/y/z) data required for 3D view.")
@@ -271,5 +277,5 @@ def render_gesture_inline(path_str: str, true_label: str, pred_label: str | None
                 n_pts = len(next(iter(channels.values())))
                 st.plotly_chart(
                     make_timeseries_figure(channels, raw_channels, axes, unit, n_points=n_pts),
-                    use_container_width=True,
+                    width='stretch',
                 )

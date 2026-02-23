@@ -97,10 +97,10 @@ def page_viewer():
     delete_key = f"_confirm_delete_{path.name}"
 
     rb_col, del_col = st.sidebar.columns(2)
-    if rb_col.button("Relabel", use_container_width=True):
+    if rb_col.button("Relabel", width='stretch'):
         st.session_state[relabel_key] = True
         st.session_state.pop(delete_key, None)
-    if del_col.button("Delete", use_container_width=True):
+    if del_col.button("Delete", width='stretch'):
         st.session_state[delete_key] = True
         st.session_state.pop(relabel_key, None)
 
@@ -134,11 +134,11 @@ def page_viewer():
     is_rev = _is_reviewed(str(path))
     if is_rev:
         st.sidebar.success("✓ Label reviewed")
-        if st.sidebar.button("Unmark reviewed", use_container_width=True):
+        if st.sidebar.button("Unmark reviewed", width='stretch'):
             mark_reviewed(str(path), False)
             st.rerun()
     else:
-        if st.sidebar.button("Mark label as OK", use_container_width=True):
+        if st.sidebar.button("Mark label as OK", width='stretch'):
             mark_reviewed(str(path), True)
             st.rerun()
 
@@ -151,7 +151,7 @@ def page_viewer():
     if mismatch and pred_label:
         hdr_col, acc_col = st.columns([6, 1])
         hdr_col.markdown(f"[{st.session_state.viewer_idx + 1}/{total}]  `{path.name}`  —  {status}")
-        if acc_col.button(f"Accept `{pred_label}`", type="primary", use_container_width=True):
+        if acc_col.button(f"Accept `{pred_label}`", type="primary", width='stretch'):
             relabel_sample(str(path), pred_label)
             st.rerun()
     else:

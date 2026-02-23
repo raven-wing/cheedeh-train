@@ -6,7 +6,6 @@ All Streamlit-specific code lives in dashboard.py.
 """
 
 import json
-import sys
 from pathlib import Path
 
 import numpy as np
@@ -14,9 +13,7 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 from scipy.interpolate import interp1d
 
-sys.path.insert(0, str(Path(__file__).parent.parent.parent))
-
-from cheedeh_train.data import CLASSES, load_resampled
+from cheedeh_train.data import CLASSES, load_resampled, load_resampled_with_paths
 from cheedeh_train.features import extract_multichannel
 
 
@@ -396,7 +393,9 @@ def compute_suspicious_core(train_dir_str: str):
     from sklearn.pipeline import Pipeline
 
     train_dir = Path(train_dir_str)
-    y_train, X_train = load_resampled(data_dir=train_dir)
+    # Use load_resampled_with_paths so paths[i] is guaranteed to correspond to
+    # y_train[i] — no separate re-glob that could misalign when samples are skipped.
+    y_train, X_train, paths = load_resampled_with_paths(data_dir=train_dir)
     X_feat = extract_multichannel(X_train)
 
     pipeline = Pipeline([
@@ -410,24 +409,12 @@ def compute_suspicious_core(train_dir_str: str):
         pipeline.fit(X_feat[train_idx], y_train[train_idx])
         y_pred[val_idx] = pipeline.predict(X_feat[val_idx])
 
-    filenames = []
-    for path in sorted(train_dir.glob("gesture_*.json")):
-        try:
-            with open(path) as f:
-                rec = json.load(f)
-            label = rec.get("gesture_name")
-            data = rec.get("data", [])
-            if label in CLASSES and len(data) > 0 and all(k in data[0] for k in ("x", "y", "z")):
-                filenames.append(str(path))
-        except Exception:
-            continue
-
     entries = []
-    for i, fpath in enumerate(filenames):
-        if i < len(y_train) and y_pred[i] != y_train[i]:
+    for i, path in enumerate(paths):
+        if y_pred[i] != y_train[i]:
             entries.append({
-                "path": fpath,
-                "filename": Path(fpath).name,
+                "path": str(path),
+                "filename": path.name,
                 "true_label": y_train[i],
                 "pred_label": y_pred[i],
             })

@@ -1,21 +1,30 @@
 """Debug cross-validation accuracy issue."""
 
+import argparse
+from pathlib import Path
+
 import numpy as np
 from sklearn.metrics import accuracy_score, confusion_matrix
 from sklearn.model_selection import cross_val_predict, cross_val_score, StratifiedKFold
 
 from cheedeh_train.classify import MLClassifier
-from cheedeh_train.data import CLASSES, load_all_training
+from cheedeh_train.data import CLASSES, _require_train_dir, load_resampled
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--train-dir", type=Path, default=None,
+                        help="Path to training data directory (overrides CHEEDEH_DATA_DIR)")
+    args = parser.parse_args()
+    train_dir = args.train_dir or _require_train_dir()
+
     print("=" * 70)
     print("DEBUG: Cross-Validation vs Training Accuracy")
     print("=" * 70 + "\n")
 
     # Load data
     print("Loading training data...")
-    y_train, X_train = load_all_training()
+    y_train, X_train = load_resampled(data_dir=train_dir)
     print(f"Loaded {len(y_train)} samples")
     print(f"Shape: {X_train.shape}")
     print(f"Labels: {np.unique(y_train, return_counts=True)}\n")

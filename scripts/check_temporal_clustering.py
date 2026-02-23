@@ -1,11 +1,12 @@
 """Check if training data has temporal clustering."""
 
+import argparse
 import json
 from collections import Counter, defaultdict
 from datetime import datetime
 from pathlib import Path
 
-from cheedeh_train.data import TRAIN_DIR
+from cheedeh_train.data import _require_train_dir
 
 
 def parse_timestamp(filename):
@@ -23,11 +24,17 @@ def parse_timestamp(filename):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--train-dir", type=Path, default=None,
+                        help="Path to training data directory (overrides CHEEDEH_DATA_DIR)")
+    args = parser.parse_args()
+    train_dir = args.train_dir or _require_train_dir()
+
     print("=" * 70)
     print("TEMPORAL CLUSTERING ANALYSIS")
     print("=" * 70 + "\n")
 
-    files = sorted(TRAIN_DIR.glob("gesture_*.json"))
+    files = sorted(train_dir.glob("gesture_*.json"))
     print(f"Found {len(files)} files\n")
 
     # Parse timestamps and labels

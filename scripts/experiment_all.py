@@ -17,7 +17,6 @@ Usage:
 
 import argparse
 import json
-import sys
 import time
 from pathlib import Path
 
@@ -26,8 +25,6 @@ from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import accuracy_score, f1_score
 from sklearn.preprocessing import StandardScaler
 from sklearn.svm import SVC
-
-sys.path.insert(0, str(Path(__file__).parent.parent))
 
 from cheedeh_train.classify import MLClassifier
 from cheedeh_train.data import DATA_DIR, load_all_training, load_resampled

@@ -144,7 +144,7 @@ def _tab_evaluate(train_dir, cfg):
             "Recall": f"{r['macro_recall']:.3f}",
         }
         rows.append(row)
-    st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+    st.dataframe(pd.DataFrame(rows), width='stretch', hide_index=True)
 
     st.subheader("Detailed results")
     selected_clf = st.selectbox("Select classifier", list(results.keys()),
@@ -170,7 +170,7 @@ def _tab_evaluate(train_dir, cfg):
             height=350, margin=dict(l=0, r=0, t=10, b=0),
             yaxis=dict(autorange="reversed"),
         )
-        st.plotly_chart(fig_cm, use_container_width=True)
+        st.plotly_chart(fig_cm, width='stretch')
 
     with col_pc:
         st.markdown("**Per-class metrics**")
@@ -190,7 +190,7 @@ def _tab_evaluate(train_dir, cfg):
             margin=dict(l=0, r=0, t=10, b=0),
             legend=dict(orientation="h", yanchor="bottom", y=1.02),
         )
-        st.plotly_chart(fig_pc, use_container_width=True)
+        st.plotly_chart(fig_pc, width='stretch')
 
 
 # ---------------------------------------------------------------------------
@@ -221,7 +221,7 @@ def _tab_experiments():
     with col_btn:
         st.write("")
         run_exp = st.button("Run Experiments", type="primary",
-                            key="btn_run_exp", use_container_width=True)
+                            key="btn_run_exp", width='stretch')
 
     if run_exp:
         section_flags = [s[0] for s in sections]

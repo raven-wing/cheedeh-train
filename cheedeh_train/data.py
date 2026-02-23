@@ -9,28 +9,38 @@ import numpy as np
 import matplotlib.pyplot as plt
 from scipy.interpolate import interp1d
 
-# Data digesture_recordingtory must be set via CHEEDEH_DATA_DIR environment variable
+# DATA_DIR and TRAIN_DIR are set when CHEEDEH_DATA_DIR is in the environment.
+# They are None otherwise — importing this module never raises; individual
+# functions raise EnvironmentError when the variable is required but unset.
 _data_dir = os.getenv("CHEEDEH_DATA_DIR")
-if _data_dir is None:
-    raise EnvironmentError(
-        "CHEEDEH_DATA_DIR environment variable not set. "
-        "Please set it to the path of your data digesture_recordingtory, e.g.:\n"
-        "  export CHEEDEH_DATA_DIR=/path/to/data"
-    )
-DATA_DIR = Path(_data_dir)
-TRAIN_DIR = DATA_DIR / "train"
+DATA_DIR = Path(_data_dir) if _data_dir else None
+TRAIN_DIR = DATA_DIR / "train" if DATA_DIR else None
+
+
+def _require_train_dir() -> Path:
+    """Return TRAIN_DIR, raising EnvironmentError if CHEEDEH_DATA_DIR is not set."""
+    d = os.getenv("CHEEDEH_DATA_DIR")
+    if d is None:
+        raise EnvironmentError(
+            "CHEEDEH_DATA_DIR environment variable not set. "
+            "Please set it to the path of your data directory, e.g.:\n"
+            "  export CHEEDEH_DATA_DIR=/path/to/data"
+        )
+    return Path(d) / "train"
 N_POINTS = 100  # resample all gestures to this many points
 
 CLASSES = ["z", "m", "s", "o", "none"]
 CLASS_COLORS = {"z": "tab:blue", "m": "tab:orange", "s": "tab:green", "o": "tab:purple", "none": "tab:red"}
 
 
-def load_samples(data_dir=TRAIN_DIR):
+def load_samples(data_dir=None):
     """Load all gesture JSON files. Returns list of (label, data) tuples.
 
     label: string gesture class (z, m, s, o, none).
     data: list of dicts with at least keys 't', 'x', 'y', 'z'.
     """
+    if data_dir is None:
+        data_dir = _require_train_dir()
     samples = []
     for path in sorted(data_dir.glob("gesture_*.json")):
         with open(path) as f:
@@ -45,17 +55,19 @@ def load_samples(data_dir=TRAIN_DIR):
             raise ValueError(f"Missing field 'data' in {path}") from e
         if label not in CLASSES:
             raise ValueError(
-                f"Ungesture_recordingognized label '{label}' in {path}. "
+                f"Unrecognized label '{label}' in {path}. "
                 f"Expected one of {CLASSES}."
             )
         samples.append((label, data))
     return samples
 
 
-def load_resampled(data_dir=TRAIN_DIR, n_points=N_POINTS, channels=("x", "y", "z")):
-    """Load and resample samples with arbitrary sensor channels.
+def load_resampled_with_paths(data_dir=None, n_points=N_POINTS, channels=("x", "y", "z")):
+    """Load and resample samples, returning file paths alongside labels and data.
 
     Samples missing any of the requested channels are silently skipped.
+    The returned arrays are guaranteed to be aligned: paths[i] is the source
+    file for labels[i] and X[i].
 
     Args:
         data_dir: Path to directory containing gesture JSON files.
@@ -65,10 +77,18 @@ def load_resampled(data_dir=TRAIN_DIR, n_points=N_POINTS, channels=("x", "y", "z
     Returns:
         labels: np.array of shape (n_samples,) — class label per sample.
         X: np.array of shape (n_samples, len(channels), n_points).
+        paths: list of Path of length n_samples — source file per sample.
     """
-    samples = load_samples(data_dir)
-    labels_out, X_out = [], []
-    for label, data in samples:
+    if data_dir is None:
+        data_dir = _require_train_dir()
+    labels_out, X_out, paths_out = [], [], []
+    for path in sorted(data_dir.glob("gesture_*.json")):
+        with open(path) as f:
+            gesture_recording = json.load(f)
+        label = gesture_recording.get("gesture_name")
+        data = gesture_recording.get("data", [])
+        if label not in CLASSES or not data:
+            continue
         if not all(k in data[0] for k in channels):
             continue
         t = np.array([d["t"] for d in data], dtype=float)
@@ -88,8 +108,27 @@ def load_resampled(data_dir=TRAIN_DIR, n_points=N_POINTS, channels=("x", "y", "z
 
         labels_out.append(label)
         X_out.append(np.stack(resampled))  # (len(channels), n_points)
+        paths_out.append(path)
 
-    return np.array(labels_out), np.array(X_out)
+    return np.array(labels_out), np.array(X_out), paths_out
+
+
+def load_resampled(data_dir=None, n_points=N_POINTS, channels=("x", "y", "z")):
+    """Load and resample samples with arbitrary sensor channels.
+
+    Samples missing any of the requested channels are silently skipped.
+
+    Args:
+        data_dir: Path to directory containing gesture JSON files.
+        n_points: int — number of points to resample each gesture to.
+        channels: sequence of str — field names to load (e.g. ("x","y","z","gx","gy","gz")).
+
+    Returns:
+        labels: np.array of shape (n_samples,) — class label per sample.
+        X: np.array of shape (n_samples, len(channels), n_points).
+    """
+    labels, X, _ = load_resampled_with_paths(data_dir, n_points, channels)
+    return labels, X
 
 
 def load_all_training(n_points=N_POINTS, channels=("x", "y", "z")):
@@ -103,18 +142,20 @@ def load_all_training(n_points=N_POINTS, channels=("x", "y", "z")):
         labels: np.array of shape (n_samples,) — class labels.
         X: np.array of shape (n_samples, len(channels), n_points).
     """
-    if not TRAIN_DIR.exists():
+    train_dir = _require_train_dir()
+    if not train_dir.exists():
         raise FileNotFoundError(
-            f"Training directory not found: {TRAIN_DIR}\n"
-            f"Place training data in '{TRAIN_DIR}'"
+            f"Training directory not found: {train_dir}\n"
+            f"Place training data in '{train_dir}'"
         )
-    return load_resampled(data_dir=TRAIN_DIR, n_points=n_points, channels=channels)
+    return load_resampled(data_dir=train_dir, n_points=n_points, channels=channels)
 
 
 def main():
-    samples = load_samples(TRAIN_DIR)
+    train_dir = _require_train_dir()
+    samples = load_samples(train_dir)
     counts = Counter(s[0] for s in samples)
-    print(f"Loaded {len(samples)} samples from {TRAIN_DIR}: {dict(counts)}")
+    print(f"Loaded {len(samples)} samples from {train_dir}: {dict(counts)}")
 
     labels, X = load_resampled()
     t = np.linspace(0, 1, X.shape[2])

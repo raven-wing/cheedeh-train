@@ -30,6 +30,9 @@ def extract_features(x, y, z):
     # --- Temporal features ---
     for a in axes.values():
         zc = np.sum(np.diff(np.sign(a)) != 0)
+        # height=1.0 is calibrated for accelerometer scale (m/s²).
+        # It is intentionally reused unchanged across all channel types (gyro, gravity)
+        # for feature consistency — the same definition must be used at training and inference.
         peaks, _ = find_peaks(np.abs(a), height=1.0)
         features.extend([
             zc,

@@ -221,9 +221,12 @@ class MLClassifier(BaseEstimator, ClassifierMixin):
     def set_params(self, **params):
         """Set parameters for sklearn compatibility."""
         if "model_type" in params:
-            self.model_type = params.pop("model_type")
-        self._init_params = params
-        self.model_params = {**MODEL_DEFAULTS[self.model_type], **params}
+            new_type = params.pop("model_type")
+            if new_type != self.model_type:
+                self.model_type = new_type
+                self._init_params = {}  # reset model-specific params on type change
+        self._init_params.update(params)  # merge, not replace, to preserve existing params
+        self.model_params = {**MODEL_DEFAULTS[self.model_type], **self._init_params}
         return self
 
     def fit(self, X, labels):

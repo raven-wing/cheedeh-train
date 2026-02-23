@@ -49,7 +49,7 @@ def page_stats():
                              yaxis_title="Count", height=320,
                              margin=dict(l=0, r=0, t=10, b=0),
                              legend=dict(orientation="h", yanchor="bottom", y=1.02))
-    st.plotly_chart(fig_counts, use_container_width=True)
+    st.plotly_chart(fig_counts, width='stretch')
 
     st.subheader("Sensor availability per class (train)")
 
@@ -88,7 +88,7 @@ def page_stats():
                              yaxis_title="Count", height=320,
                              margin=dict(l=0, r=0, t=10, b=0),
                              legend=dict(orientation="h", yanchor="bottom", y=1.02))
-    st.plotly_chart(fig_sensor, use_container_width=True)
+    st.plotly_chart(fig_sensor, width='stretch')
 
     st.subheader("Signal length distribution (raw, before resampling)")
     lengths_by_class = {c: [] for c in all_classes}
@@ -108,7 +108,7 @@ def page_stats():
                            yaxis_title="Count", height=320,
                            margin=dict(l=0, r=0, t=10, b=0),
                            legend=dict(orientation="h", yanchor="bottom", y=1.02))
-    st.plotly_chart(fig_hist, use_container_width=True)
+    st.plotly_chart(fig_hist, width='stretch')
 
     st.subheader("Length statistics per class")
     import pandas as pd
@@ -122,4 +122,4 @@ def page_stats():
                 "Mean": f"{np.mean(vals):.1f}", "Std": f"{np.std(vals):.1f}",
             })
     if rows:
-        st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
+        st.dataframe(pd.DataFrame(rows), width='stretch', hide_index=True)

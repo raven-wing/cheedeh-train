@@ -1,12 +1,14 @@
 import streamlit as st
 
-from dashboard.shared import SCRIPTS_DIR, require_train_dir, run_script
+from dashboard.shared import SCRIPTS_DIR, get_train_dir, require_train_dir, run_script
 
 
 def page_diagnostics():
     st.title("Diagnostics")
 
-    require_train_dir()  # just shows warning if unset; diagnostics still usable
+    train_dir = require_train_dir()  # shows warning if unset; diagnostics still usable
+
+    train_dir_args = ["--train-dir", str(train_dir)] if train_dir else []
 
     diag_configs = [
         ("check_labels",  SCRIPTS_DIR / "find_mislabeled.py",
@@ -26,7 +28,7 @@ def page_diagnostics():
             st.markdown(desc)
             if st.button("Run", key=f"btn_{key}", type="primary"):
                 with st.spinner(f"Running {script_path.name}…"):
-                    res = run_script(script_path)
+                    res = run_script(script_path, extra_args=train_dir_args)
                 st.session_state[f"_result_{key}"] = res
             result = st.session_state.get(f"_result_{key}")
             if result is not None:

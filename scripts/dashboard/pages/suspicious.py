@@ -72,7 +72,7 @@ def page_suspicious():
     ))
     fig_bar.update_layout(xaxis_title="True label", yaxis_title="Flagged samples",
                           height=280, margin=dict(l=0, r=0, t=10, b=0))
-    st.plotly_chart(fig_bar, use_container_width=True)
+    st.plotly_chart(fig_bar, width='stretch')
 
     st.subheader("Flagged samples")
     import pandas as pd
@@ -85,7 +85,7 @@ def page_suspicious():
         }
         for e in entries
     ])
-    event = st.dataframe(df, use_container_width=True, selection_mode="single-row",
+    event = st.dataframe(df, width='stretch', selection_mode="single-row",
                          on_select="rerun", key="suspicious_table")
     selected_rows = event.selection.get("rows", [])
     if not selected_rows:
@@ -103,24 +103,24 @@ def page_suspicious():
         f"True: **`{e['true_label']}`** — Model predicted: :red[**`{e['pred_label']}`**]"
     )
     if acc_c.button(f"Accept `{e['pred_label']}`", type="primary",
-                    key="susp_accept", use_container_width=True):
+                    key="susp_accept", width='stretch'):
         relabel_sample(e["path"], e["pred_label"])
         st.rerun()
 
     pages = st.session_state.get("_pages", {})
-    if col_view.button("View in Gesture Viewer", type="primary", use_container_width=True):
+    if col_view.button("View in Gesture Viewer", type="primary", width='stretch'):
         st.session_state["viewer_jump_to_path"] = e["path"]
         if "Gesture Viewer" in pages:
             st.switch_page(pages["Gesture Viewer"])
 
     ok_label = "✅ Reviewed" if is_rev else "Mark as OK ✓"
-    if col_ok.button(ok_label, use_container_width=True):
+    if col_ok.button(ok_label, width='stretch'):
         mark_reviewed(e["path"], not is_rev)
         st.rerun()
-    if col_rel.button("Relabel", use_container_width=True):
+    if col_rel.button("Relabel", width='stretch'):
         st.session_state["_susp_relabeling"] = e["path"]
         st.session_state.pop("_susp_confirm_delete", None)
-    if col_del.button("Delete", use_container_width=True):
+    if col_del.button("Delete", width='stretch'):
         st.session_state["_susp_confirm_delete"] = e["path"]
         st.session_state.pop("_susp_relabeling", None)
 

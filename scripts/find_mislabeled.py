@@ -1,50 +1,25 @@
 """Find potentially mislabeled training samples using cross-validation."""
 
-import json
+import argparse
 from pathlib import Path
 
 import numpy as np
 from sklearn.model_selection import cross_val_predict, StratifiedKFold
 
 from cheedeh_train.classify import MLClassifier
-from cheedeh_train.data import CLASSES, TRAIN_DIR, load_samples, load_all_training
+from cheedeh_train.data import _require_train_dir, load_resampled_with_paths
 
 
-def find_mislabeled_samples():
+def find_mislabeled_samples(train_dir: Path):
     """Use cross-validation to find potentially mislabeled training samples.
 
     Returns samples where the model consistently predicts a different label,
     which may indicate mislabeling.
     """
     print("Loading training data...")
-    y_train, X_train = load_all_training()
+    y_train, X_train, paths = load_resampled_with_paths(data_dir=train_dir)
     print(f"Loaded {len(y_train)} samples\n")
-
-    # Build filename mapping the same way load_resampled() loads samples
-    # Note: load_resampled() can skip samples missing required channels
-    filenames = []
-    files = sorted(TRAIN_DIR.glob("gesture_*.json"))
-
-    for path in files:
-        try:
-            with open(path) as f:
-                rec = json.load(f)
-            label = rec.get("gesture_name")
-            data = rec.get("data", [])
-
-            # Check if sample would be loaded (same logic as load_resampled)
-            if label in CLASSES and len(data) > 0:
-                # Check if sample has required channels (x, y, z)
-                if all(k in data[0] for k in ("x", "y", "z")):
-                    filenames.append(path.name)
-        except Exception:
-            # Skip files that can't be loaded
-            continue
-
-    if len(filenames) != len(y_train):
-        print(f"⚠️  Warning: filename count ({len(filenames)}) != sample count ({len(y_train)})")
-        print(f"    Expected {len(y_train)} files but found {len(filenames)}")
-        print("    File-to-sample mapping may be incorrect\n")
+    filenames = [p.name for p in paths]
 
     # Train model and get cross-validated predictions
     print("Running 5-fold stratified cross-validation with shuffle...")
@@ -84,11 +59,17 @@ def find_mislabeled_samples():
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--train-dir", type=Path, default=None,
+                        help="Path to training data directory (overrides CHEEDEH_DATA_DIR)")
+    args = parser.parse_args()
+    train_dir = args.train_dir or _require_train_dir()
+
     print("=" * 70)
     print("FIND POTENTIALLY MISLABELED TRAINING SAMPLES")
     print("=" * 70 + "\n")
 
-    suspicious = find_mislabeled_samples()
+    suspicious = find_mislabeled_samples(train_dir)
 
     if not suspicious:
         print("✅ All training samples are correctly classified!")
