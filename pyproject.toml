@@ -1,0 +1,37 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "cheedeh-train"
+version = "0.1.0"
+description = "ML pipeline for IMU gesture classification"
+readme = "README.md"
+requires-python = ">=3.14"
+dependencies = [
+    "fastdtw>=0.3.4",
+    "matplotlib>=3.10.8",
+    "mlflow>=3.9.0",
+    "numpy>=2.4.2",
+    "onnxruntime>=1.24.1",
+    "plotly>=6.5.2",
+    "python-dotenv>=1.2.1",
+    "scikit-learn>=1.8.0",
+    "scipy>=1.17.0",
+    "skl2onnx>=1.20.0",
+    "streamlit>=1.54.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.0.2",
+]
+
+[tool.uv]
+package = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+python_classes = ["Test*"]
+python_functions = ["test_*"]
